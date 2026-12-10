@@ -1,0 +1,9 @@
+[package]
+name = "zberg-core"
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+description = "Reserved name for zberg-core, a native Rust UI toolkit by Atorline. Work in progress."
+repository = "https://github.com/atorline/zberg-core"
+
+[dependencies]
