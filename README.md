@@ -59,15 +59,22 @@ The leak test mounts and disposes 1,000 trees and asserts the live heap does not
 ## Layout
 
 ```
-src/arena.rs       generational storage
-src/runtime.rs     thread-local runtime, dependency graph, flush
-src/signal.rs      Signal and ReadSignal
-src/memo.rs        Memo
-src/effect.rs      Effect
-src/scope.rs       ownership and disposal
-src/tree.rs        NodeRecord, Element, builders' storage
-src/view.rs        row/column/stack/text/spacer
-src/diagnostics.rs live arena counts
-macros/            view! proc macro
-harness/           zberg-test
+src/lib.rs              public facade, re-exports, crate docs
+src/arena/mod.rs        generational storage and handles
+src/reactive/mod.rs     public reactive surface
+src/reactive/signal.rs  Signal and ReadSignal
+src/reactive/memo.rs    Memo
+src/reactive/effect.rs  Effect
+src/reactive/runtime.rs dependency graph, tracking, flush
+src/scope/mod.rs        ownership and disposal
+src/tree/mod.rs         Element, NodeKind, traversal
+src/tree/node.rs        NodeRecord, linking, text refs
+src/view/mod.rs         builders used by view!
+src/view/container.rs   row, column, stack
+src/view/text.rs        text sources and text leaf
+src/diagnostics.rs      live arena counts
+macros/                 view! proc macro
+harness/                zberg-test
 ```
+
+Public module paths: `zberg_core::reactive`, `zberg_core::scope`, `zberg_core::tree`, `zberg_core::view`, `zberg_core::diagnostics`. Top-level re-exports keep the common names short.

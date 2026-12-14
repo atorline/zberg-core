@@ -2,7 +2,7 @@
 //! with it.
 
 use crate::arena::Handle;
-use crate::runtime;
+use crate::reactive::runtime;
 
 /// A handle to an ownership scope.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]

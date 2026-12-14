@@ -1,30 +1,11 @@
-//! Retained node tree. Nodes are created once; nothing here knows about layout,
-//! painting, or events.
+//! Node storage and linking. Not part of the public surface.
 
-use crate::arena::Handle;
-use crate::runtime::with_rt;
+use crate::arena::{Arena, Handle};
+use crate::reactive::runtime::{Owned, with_rt};
+
+use super::{Element, NodeKind};
 
 pub(crate) type NodeId = Handle;
-
-/// Opaque, `Copy` handle to a fragment root in the tree.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub struct Element(NodeId);
-
-impl Element {
-    pub(crate) fn from_id(id: NodeId) -> Self {
-        Self(id)
-    }
-}
-
-/// What a node draws. Layout and styling arrive in later milestones.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum NodeKind {
-    Row,
-    Column,
-    Stack,
-    Text,
-    Spacer,
-}
 
 pub(crate) enum TextRef {
     Static(Handle),
@@ -41,6 +22,10 @@ pub(crate) struct NodeRecord {
     pub text: Option<TextRef>,
 }
 
+/// Size of one node record. The budget is 192 bytes; this is asserted at compile time.
+pub const NODE_RECORD_SIZE: usize = std::mem::size_of::<NodeRecord>();
+const _: () = assert!(NODE_RECORD_SIZE <= 192, "NodeRecord budget is 192 bytes");
+
 impl NodeRecord {
     fn new(kind: NodeKind, text: Option<TextRef>) -> Self {
         Self {
@@ -55,17 +40,13 @@ impl NodeRecord {
     }
 }
 
-/// Size of one node record. The budget is 192 bytes; this is asserted in tests.
-pub const NODE_RECORD_SIZE: usize = std::mem::size_of::<NodeRecord>();
-const _: () = assert!(NODE_RECORD_SIZE <= 192, "NodeRecord budget is 192 bytes");
-
 pub(crate) fn create_node(kind: NodeKind, text: Option<TextRef>) -> Element {
     with_rt(|rt| {
         let id = {
             let mut nodes = rt.nodes.borrow_mut();
             nodes.insert(NodeRecord::new(kind, text))
         };
-        rt.own(crate::runtime::Owned::Node(id));
+        rt.own(Owned::Node(id));
         Element::from_id(id)
     })
 }
@@ -79,7 +60,6 @@ pub(crate) fn append_child(parent: Element, child: Element) {
     with_rt(|rt| {
         let mut nodes = rt.nodes.borrow_mut();
 
-        // Cycle check: walk up from the parent.
         let mut cursor = Some(parent.0);
         while let Some(id) = cursor {
             if id == child.0 {
@@ -114,7 +94,7 @@ pub(crate) fn append_child(parent: Element, child: Element) {
     });
 }
 
-pub(crate) fn detach_locked(nodes: &mut crate::arena::Arena<NodeRecord>, id: NodeId) {
+pub(crate) fn detach_locked(nodes: &mut Arena<NodeRecord>, id: NodeId) {
     let (parent, prev, next) = match nodes.get(id) {
         Ok(node) => (node.parent, node.prev, node.next),
         Err(_) => return,
@@ -144,49 +124,4 @@ pub(crate) fn detach_locked(nodes: &mut crate::arena::Arena<NodeRecord>, id: Nod
         record.prev = None;
         record.next = None;
     }
-}
-
-/// Children in document order.
-pub fn children(element: Element) -> Vec<Element> {
-    with_rt(|rt| {
-        let nodes = rt.nodes.borrow();
-        let mut out = Vec::new();
-        let mut cursor = match nodes.get(element.0) {
-            Ok(node) => node.first_child,
-            Err(_) => return out,
-        };
-        while let Some(id) = cursor {
-            out.push(Element::from_id(id));
-            cursor = nodes.get(id).ok().and_then(|node| node.next);
-        }
-        out
-    })
-}
-
-pub fn node_kind(element: Element) -> Option<NodeKind> {
-    with_rt(|rt| rt.nodes.borrow().get(element.0).ok().map(|node| node.kind))
-}
-
-/// Resolve the text of a text node, including a bound signal or memo.
-pub fn node_text(element: Element) -> Option<String> {
-    let text_ref = with_rt(|rt| {
-        rt.nodes
-            .borrow()
-            .get(element.0)
-            .ok()
-            .and_then(|node| match &node.text {
-                Some(TextRef::Static(id)) => Some(TextRef::Static(*id)),
-                Some(TextRef::Memo(id)) => Some(TextRef::Memo(*id)),
-                None => None,
-            })
-    })?;
-
-    match text_ref {
-        TextRef::Static(id) => with_rt(|rt| rt.texts.borrow().get(id).ok().cloned()),
-        TextRef::Memo(id) => Some(crate::runtime::memo_read::<String>(id)),
-    }
-}
-
-pub fn node_count() -> usize {
-    with_rt(|rt| rt.nodes.borrow().len())
 }

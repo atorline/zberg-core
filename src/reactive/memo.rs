@@ -6,8 +6,8 @@ use std::fmt;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
+use super::runtime::{self, MemoSlot, Owned};
 use crate::arena::Handle;
-use crate::runtime::{self, MemoSlot, Owned};
 
 /// A derived value. `Memo<T>` is `Copy` and lazily recomputes when dirty.
 pub struct Memo<T> {

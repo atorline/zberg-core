@@ -10,5 +10,5 @@ pub struct Stats {
 }
 
 pub fn stats() -> Stats {
-    crate::runtime::with_rt(|rt| rt.stats())
+    crate::reactive::runtime::with_rt(|rt| rt.stats())
 }

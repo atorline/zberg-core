@@ -4,8 +4,8 @@ use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::rc::Rc;
 
+use super::runtime::{self, CompRef, EffectSlot, Owned};
 use crate::arena::Handle;
-use crate::runtime::{self, CompRef, EffectSlot, Owned};
 
 /// A handle to a running effect.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]

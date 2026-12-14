@@ -5,8 +5,8 @@ use std::fmt;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
+use super::runtime::{self, BatchGuard, Owned, SignalSlot};
 use crate::arena::Handle;
-use crate::runtime::{self, BatchGuard, Owned, SignalSlot};
 
 /// A readable and writable handle to a value in the current scope.
 ///
