@@ -1,9 +1,21 @@
 [package]
 name = "zberg-core"
-version = "0.0.1"
+version = "0.1.0"
 edition = "2024"
 license = "MIT"
-description = "Reserved name for zberg-core, a native Rust UI toolkit by Atorline. Work in progress."
+description = "Core reactive tree, signals, and scopes for Zberg, a native Rust UI toolkit by Atorline."
 repository = "https://github.com/atorline/zberg-core"
 
+[workspace]
+members = ["macros", "harness"]
+resolver = "2"
+
+[features]
+default = ["macros"]
+macros = ["dep:zberg-macros"]
+
 [dependencies]
+zberg-macros = { path = "macros", version = "0.1.0", optional = true }
+
+[dev-dependencies]
+zberg-test = { path = "harness" }
